@@ -7,41 +7,43 @@ Binary-only mihomo package (no Go build), install via one script from router.
 
 ## Current state
 
-- mihomo (core) version: **v1.19.34** (`nikki/Makefile` `PKG_VERSION`), `PKG_RELEASE=4`
-- nikki base: **upstream v1.26.2**; LuCI App Version: **1.26.2** (`luci-app-nikki/Makefile` `PKG_VERSION`)
+- mihomo (core) version: **v1.19.35** (`nikki/Makefile` `PKG_VERSION`), `PKG_RELEASE=1`
+- nikki base: **upstream v1.27.0**; LuCI App Version: **1.27.0** (`luci-app-nikki/Makefile` `PKG_VERSION`)
 - OpenWrt: 24.10 + 25.12, arch: aarch64_cortex-a53
 - Default config: `nikki/files/nikki.conf`
 
 ## Upstream merge procedure
 
-Base is upstream **v1.26.2**. Custom-modified files — merge manually with upstream:
+Base is upstream **v1.27.0**. Custom-modified files — merge manually with upstream:
 - `nikki/Makefile` — rewritten to binary-only (no Go/GoBinPackage/ALTERNATIVES), `Build/Prepare` downloads slim mihomo binary from `SaltyMonkey/justclash-core-slim` GitHub releases (`mihomo-linux-arm64-v$(PKG_VERSION).gz`, same tag/asset naming as MetaCubeX)
 - `nikki/files/nikki.conf` — default config with custom defaults (see below), incl. `log.clear_at_stop '1'`
-- `nikki/files/nikki.init` — curl subscription update with HWID headers (`x-hwid`, `x-device-os`, `x-ver-os`, `x-device-model` in `update_subscription`), TZ env var passed to mihomo (after `SKIP_SYSTEM_IPV6_CHECK`) for correct core log timestamps, subscription section resolution via `uci_get` (works with anonymous sections), mixin/profile/hijack errors are logged instead of silently ignored
-- `nikki/files/scripts/include.sh` — paths and `get_hwid`/`get_openwrt_version`/`get_device_model` helper functions (no geoip), plus `nikki_uci_get`, `resolve_subscription_section`, `cleanup_leftovers`, `mixin_apply`, `MIXIN_EXPR`
-- `nikki/files/scripts/migrate.sh` — the whole config migration (upstream v1.26.2 blocks + fork specific blocks), called by `99_migrate_nikki` and by the package postinst
+- `nikki/files/nikki.init` — curl subscription update with HWID headers (`x-hwid`, `x-device-os`, `x-ver-os`, `x-device-model` in `update_subscription`, next to upstream's per-subscription `subscription_header` files), TZ env var passed to mihomo (after `SKIP_SYSTEM_IPV6_CHECK`) for correct core log timestamps, subscription section resolution via `uci_get` (works with anonymous sections), mixin/profile/hijack errors are logged instead of silently ignored
+- `nikki/files/scripts/include.sh` — paths, `HIJACKED_FLAG_PATH` and `get_hwid`/`get_openwrt_version`/`get_device_model` helper functions (no geoip), plus `nikki_uci_get`, `resolve_subscription_section`, `cleanup_leftovers`, `mixin_apply`, `MIXIN_EXPR`
+- `nikki/files/scripts/migrate.sh` — the whole config migration (upstream v1.27.0 blocks + fork specific blocks), called by `99_migrate_nikki` and by the package postinst
 - `nikki/files/uci-defaults/migrate.sh` — thin wrapper that runs `/etc/nikki/scripts/migrate.sh` (do NOT duplicate the logic there)
 - `nikki/files/ucode/hijack.ut` — upstream file **with the geoip nft includes removed** (we do not ship `nikki/files/nftables/`); keep it removed, otherwise a config with `bypass_china_mainland_ip=1` breaks the whole hijack table
 - `install.sh` — own installer (GitHub API `lanetsky/nikkiopen`), keep, do NOT adopt upstream `mihomo-meta` split
 - `luci-app-nikki/htdocs/luci-static/resources/tools/nikki.js` — copy upstream, re-add `callNikkiHwid` rpc + `hwid()` method
 - `luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js` — copy upstream, re-apply 'Taproom Nikki' branding
 - `luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js` — copy upstream, re-apply MIBoard dashboard presets + `ui_name` auto-fill (see below)
+- `luci-app-nikki/htdocs/luci-static/resources/view/nikki/profile.js` — copy upstream, keep `user_agent` default `mihomo` (upstream `clash`), `prefer` stays optional (`o.rmempty = false` dropped)
 - `luci-app-nikki/htdocs/luci-static/resources/view/nikki/proxy.js` — our version (upstream does not change it; only removed `bypass_china` flags)
 - `luci-app-nikki/root/usr/share/rpcd/ucode/luci.nikki` — copy upstream (url fix `api_tls_listen ?? api_listen`), re-add `hwid` method
 - `luci-app-nikki/po/ru/nikki.po` — copy upstream, remove 'Bypass China Mainland IP' entries, rename msgstr 'Nikki'→'Taproom Nikki', translate new strings
 
-Files copied from upstream v1.26.2 without changes:
+Files copied from upstream v1.27.0 without changes:
 - `nikki/files/nikki.upgrade`
+- `nikki/files/nikki.hotplug.net` (restores the TUN routes when the device is recreated, needs `routing.tun_device` set by `service_started`)
 - `nikki/files/scripts/debug.sh`, `firewall_include.sh`
 - `nikki/files/ucode/include.uc`, `mixin.uc`
 - `nikki/files/mixin.yaml`
 - `nikki/files/uci-defaults/firewall.sh`, `init.sh`
-- `luci-app-nikki/Makefile` (PKG_VERSION:=1.26.2 — keeps App Version in sync; own `PKG_RELEASE` — bump it for fork-specific LuCI changes, otherwise opkg skips same-version packages)
+- `luci-app-nikki/Makefile` (PKG_VERSION:=1.27.0 — keeps App Version in sync; own `PKG_RELEASE` — bump it for fork-specific LuCI changes, otherwise opkg skips same-version packages)
 - `luci-app-nikki/htdocs/luci-static/resources/view/nikki/editor.js`, `log.js`
 - `luci-app-nikki/root/usr/share/rpcd/acl.d/luci-app-nikki.json` (`/tmp/log/nikki/*.log` access)
 - `luci-app-nikki/po/templates/nikki.pot`
 
-Ignore/skip from upstream: `mihomo-alpha/`, `mihomo-meta/` Makefiles (upstream moved core to separate `+mihomo` pkg — we keep binary inside nikki). After merge, delete `nikki/files/nftables/` if it appears (we use ucode hijack.ut instead).
+Ignore/skip from upstream: `mihomo-alpha/`, `mihomo-meta/` Makefiles (upstream moved core to separate `+mihomo` pkg — we keep binary inside nikki), `luci-app-nikki/po/es/` (we ship ru only). After merge, delete `nikki/files/nftables/` if it appears (we use ucode hijack.ut instead).
 
 ## Our customizations vs upstream
 
@@ -49,30 +51,31 @@ Ignore/skip from upstream: `mihomo-alpha/`, `mihomo-meta/` Makefiles (upstream m
 - Mode: tproxy/tproxy (upstream redirect/tun)
 - HWID: MAC-based sha256 in subscription headers
 - UI: "Taproom Nikki" branding
-- Dashboard picker in Mixin: extra MIBoard presets (`blagodaren/miboard`) + `ui_name` auto-fill; default panel stays Zashboard
+- Dashboard picker in Mixin: extra MIBoard presets (`blagodaren/miboard`) + `ui_name` auto-fill; default panel stays Zashboard (upstream's gh-pages URL)
 - Removed: geoip files, bypass China, Chinese translations
 - `+curl` in DEPENDS required: nikki.init uses curl for subscription updates
 - `+ucode +ucode-mod-uci +ucode-mod-ubus +nftables` in DEPENDS: the mixin (`ucode -S mixin.uc`) and the hijack (`utpl -S hijack.ut`) need them
 - Package lifecycle scripts (`nikki/Makefile`): `preinst` stops the running service + cleans leftovers before the package is replaced, `postinst` runs the migration and restarts the service, `prerm` stops the service and cleans leftovers, `postrm` removes the firewall include and the nft/ip leftovers
 - Config compatibility with the official nikki 2026.x (see `nikki/files/scripts/migrate.sh`): anonymous subscription sections are renamed to a named one, `bypass_china_mainland_ip*` is forced to 0, missing proxy options are restored
 - Nothing fails silently anymore: the mixin, the profile checks, the ip rules and the nft hijack log their errors to `/var/log/nikki/app.log`
+- Upstream v1.27.0 features kept as is: named subscription sections (`profile` = `subscription:<section>`), per-subscription request headers (`config subscription_header`, `for_info`/`for_content`), `routing.tun_device` written on start, `nikki.hotplug.net` TUN route restore, `HIJACKED_FLAG_PATH`, `shellquote` in `include.uc`
 
 ## Dashboard (Mixin → External Control Config)
 
 - `ui_path` → mihomo `external-ui`; `ui_name` → `external-ui-name`; `ui_url` → `external-ui-url` (archive downloaded by the core: auto on start if the target dir is empty, or `POST /upgrade/ui` = LuCI button "Update Dashboard")
-- `mixin.js` presets for `ui_url` (combobox, free text allowed): Zashboard (CDN Fonts) / Zashboard / MetaCubeXD / YACD / Razord / MIBoard / MIBoard (CDN Fonts)
+- `mixin.js` presets for `ui_url` (combobox, free text allowed): Zashboard / MetaCubeXD / YACD / Razord / MIBoard / MIBoard (CDN Fonts). Upstream v1.27.0 dropped the Zashboard `dist-cdn-fonts.zip` release asset in favour of `archive/refs/heads/gh-pages.zip`, so there is now a single Zashboard preset
 - `onchange` on `ui_url` fills `ui_name` with the panel's canonical folder name (`miboard`, `zashboard`, `metacubexd`, `yacd`, `razord`) via `this.section.getUIElement(section_id, 'ui_name').setValue(name)` — LuCI `form.Value` with `.value()` renders a `ui.Combobox` and fires `widget-change` → `onchange`
 - MIBoard serves at `/ui/miboard/` and reads `?hostname=…&port=…&secret=…` (also zashboard-compatible `#/setup?…`), so the LuCI "Open Dashboard" button auto-connects it
 - switching panel: old panel folder stays in `/etc/nikki/run/ui/<old-name>/` (mihomo only cleans the target dir) — remove manually
-- default config (`nikki/files/nikki.conf`): `ui_path 'ui'`, `ui_url` = Zashboard CDN fonts, `ui_name 'zashboard'` → panel at `/ui/zashboard/`. **`ui_name` must stay set in the default config**: the luci app fills it only when the `ui_url` field is changed, so without it a fresh install would extract the panel into `external-ui` instead of `external-ui/external-ui-name`
+- default config (`nikki/files/nikki.conf`): `ui_path 'ui'`, `ui_url` = Zashboard gh-pages, `ui_name 'zashboard'` → panel at `/ui/zashboard/`. **`ui_name` must stay set in the default config**: the luci app fills it only when the `ui_url` field is changed, so without it a fresh install would extract the panel into `external-ui` instead of `external-ui/external-ui-name`
 
 ## Default config changes (nikki/files/nikki.conf)
 
 Compared to upstream defaults:
 - `config config`: `enabled=1`, `test_profile=0`, `scheduled_restart=1`, `scheduled_restart_cron='0 4 * * 1'` (Mon 04:00)
-- `config mixin`: `ui_name='zashboard'` (upstream unset), `tun_stack='system'` (upstream 'mixed' — the kernel stack only, no gvisor)
+- `config mixin`: `ui_name='zashboard'` (upstream unset), `tun_stack='system'` (upstream 'mixed' — the kernel stack only, no gvisor), `ui_url` = Zashboard gh-pages (same as upstream v1.27.0)
 - `config procd`: `fast_reload=1`
-- `config subscription`: `user_agent='mihomo'` (upstream 'clash')
+- no default `config.profile` / `config subscription` (same as upstream v1.27.0 — the user picks a profile in LuCI)
 - `config proxy`: `ipv6_dns_hijack=0`, `ipv6_proxy=0`
 - `config proxy`: `proxy_tcp_dport='21 22 80 110 143 194 443 465 853 993 995 8080 8443'` (upstream '0-65535')
 - `config proxy`: `proxy_udp_dport='123 443 8443'` (upstream '0-65535')
@@ -86,7 +89,7 @@ Compared to upstream defaults:
 - Extracts `nikki_{arch}-{branch}.tar.gz`, installs ipk/apk
 - `LUCI_I18N=1` env var enables Russian translation install
 - Installer must NOT depend on `raw.githubusercontent.com` (timeout/blocked for many users) — `install.sh`/`uninstall.sh` are attached to release assets, install cmd: `https://github.com/lanetsky/nikkiopen/releases/latest/download/install.sh`
-- `install.sh` resolves the archive via `/releases/latest/download/` (no hard dependency on `api.github.com`), falls back to pinned tag `v1.19.34-5`
+- `install.sh` resolves the archive via `/releases/latest/download/` (no hard dependency on `api.github.com`), falls back to pinned tag `v1.19.35-1`
 - **Router `wget` is uclient-fetch, not busybox wget** — it does NOT support `-t` (tries) and its `-T` is a connect/request timeout. Use only flags common to busybox/uclient-fetch/GNU wget: `-q -T N -O file`. Never `-t`.
 - Tool order in scripts: **curl first** (works on routers where uclient-fetch cannot connect to github.com), wget as fallback
 - Works in its own temp dir (`mktemp -d`, removed by a trap), it does not pollute the current directory anymore
@@ -94,7 +97,7 @@ Compared to upstream defaults:
 - **Checks the exit code of `opkg install` / `apk add`** and exits with an error instead of printing "success"; on apk failure it prints the usual reasons (missing dependency like `yq`, unreachable repositories)
 - CDN jsDelivr mirror documented in README as fallback: `https://cdn.jsdelivr.net/gh/lanetsky/nikkiopen@main/install.sh`
 - `.github/workflows/sync-release-scripts.yml` — on push to main re-uploads `install.sh`/`uninstall.sh` to the latest release assets (keeps `/releases/latest/download/install.sh` fresh); release assets are cached by GitHub CDN for ~5 min after re-upload
-- Fallback tag: `v1.19.34-5` if API fails
+- Fallback tag: `v1.19.35-1` if API fails
 
 ## Build / Release
 
@@ -106,7 +109,7 @@ Compared to upstream defaults:
 
 - **On the router**: `/etc/init.d/nikki check` (script `nikki/files/scripts/check.sh`) prints the effective settings — dashboard (`ui_path`/`ui_name`/`ui_url`), tun (`stack`), proxy modes and ports, dns, api, the counts of `proxies`/`rules`/`rule-providers` in the config the core actually loaded (`/etc/nikki/run/config.yaml`), and the state of the nft table `inet nikki` and the ip rules/routes of the tables 80/81
 - **In the app log**: every start writes a one line summary, e.g. `[Config] ui=ui/zashboard tun_stack=system mode=tproxy/tproxy redir=7891 tproxy=7892 dns=[::]:1053 api=[::]:9090`
-- **Static**: `tests/check_defaults.sh` asserts the defaults of a fresh installation (32 checks: ui_name/ui_url, tun stack, modes, ports, dns, api, routing tables, ua, log options, no `bypass_china_mainland_ip`, no gvisor). Run it after any change of `nikki/files/nikki.conf`: `sh tests/check_defaults.sh nikki/files/nikki.conf`
+- **Static**: `tests/check_defaults.sh` asserts the defaults of a fresh installation (30 checks: ui_name/ui_url, tun stack, modes, ports, dns, api, routing tables, log options, no `bypass_china_mainland_ip`, no gvisor). Run it after any change of `nikki/files/nikki.conf`: `sh tests/check_defaults.sh nikki/files/nikki.conf`
 
 ## Access Control
 

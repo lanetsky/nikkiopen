@@ -20,6 +20,7 @@ CORE_LOG_PATH="$LOG_DIR/core.log"
 TEMP_DIR="/var/run/nikki"
 PID_FILE_PATH="$TEMP_DIR/nikki.pid"
 STARTED_FLAG_PATH="$TEMP_DIR/started.flag"
+HIJACKED_FLAG_PATH="$TEMP_DIR/hijacked.flag"
 BRIDGE_NF_CALL_IPTABLES_FLAG_PATH="$TEMP_DIR/bridge_nf_call_iptables.flag"
 BRIDGE_NF_CALL_IP6TABLES_FLAG_PATH="$TEMP_DIR/bridge_nf_call_ip6tables.flag"
 
@@ -159,6 +160,7 @@ cleanup_leftovers() {
 	ip -6 route flush table "$tun_route_table" > /dev/null 2>&1
 	ip link del "$dummy_device" > /dev/null 2>&1
 	rm -f "$STARTED_FLAG_PATH" > /dev/null 2>&1
+	rm -f "$HIJACKED_FLAG_PATH" > /dev/null 2>&1
 }
 
 # generate the mixin config and merge it into the profile

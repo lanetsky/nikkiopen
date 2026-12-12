@@ -33,6 +33,7 @@ echo "[tun]"
 echo "  enabled: $(get "mixin" "tun_enabled" "0")"
 echo "  stack: $(get "mixin" "tun_stack" "not set")"
 echo "  device: $(get "mixin" "tun_device" "not set")"
+echo "  device (routing): $(get "routing" "tun_device" "not set")"
 echo
 echo "[proxy]"
 echo "  enabled: $(get "proxy" "enabled" "0")"

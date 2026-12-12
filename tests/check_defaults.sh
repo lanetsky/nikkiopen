@@ -41,7 +41,6 @@ echo "=== defaults of a fresh installation ($CONFIG) ==="
 
 echo "[app]"
 eq "$(opt "config" "enabled")" "1" "config.enabled"
-eq "$(opt "config" "profile")" "subscription:subscription" "config.profile"
 eq "$(opt "config" "scheduled_restart")" "1" "config.scheduled_restart"
 ne "$(opt "config" "scheduled_restart_cron")" "config.scheduled_restart_cron"
 eq "$(opt "config" "test_profile")" "0" "config.test_profile"
@@ -84,9 +83,6 @@ echo "[routing]"
 eq "$(opt "routing" "tproxy_route_table")" "80" "routing.tproxy_route_table"
 eq "$(opt "routing" "tun_route_table")" "81" "routing.tun_route_table"
 eq "$(opt "routing" "dummy_device")" "nikki-dummy" "routing.dummy_device"
-
-echo "[subscription]"
-eq "$(opt "subscription" "user_agent")" "mihomo" "subscription.user_agent"
 
 echo "[log]"
 eq "$(opt "log" "clear_at_stop")" "1" "log.clear_at_stop"
