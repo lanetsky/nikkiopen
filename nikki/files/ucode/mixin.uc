@@ -17,7 +17,6 @@ const outbound_device = outbound_interface_status?.l3_device ?? outbound_interfa
 
 config['log-level'] = uci.get('nikki', 'mixin', 'log_level');
 config['mode'] = uci.get('nikki', 'mixin', 'mode');
-config['find-process-mode'] = uci.get('nikki', 'mixin', 'match_process');
 config['interface-name'] = outbound_device;
 config['ipv6'] = uci_bool(uci.get('nikki', 'mixin', 'ipv6'));
 config['unified-delay'] = uci_bool(uci.get('nikki', 'mixin', 'unify_delay'));
@@ -52,17 +51,6 @@ if (uci_bool(uci.get('nikki', 'mixin', 'authentication'))) {
 		}
 		push(config['authentication'], `${section.username}:${section.password}`);
 	});
-}
-
-config['tun'] = {};
-config['tun']['enable'] = uci_bool(uci.get('nikki', 'mixin', 'tun_enabled'));
-config['tun']['device'] = uci.get('nikki', 'mixin', 'tun_device');
-config['tun']['stack'] = uci.get('nikki', 'mixin', 'tun_stack');
-config['tun']['mtu'] = uci_int(uci.get('nikki', 'mixin', 'tun_mtu'));
-config['tun']['gso'] = uci_bool(uci.get('nikki', 'mixin', 'tun_gso'));
-config['tun']['gso-max-size'] = uci_int(uci.get('nikki', 'mixin', 'tun_gso_max_size'));
-if (uci_bool(uci.get('nikki', 'mixin', 'tun_dns_hijack'))) {
-	config['tun']['dns-hijack'] = uci_array(uci.get('nikki', 'mixin', 'tun_dns_hijacks'));
 }
 
 config['dns'] = {};

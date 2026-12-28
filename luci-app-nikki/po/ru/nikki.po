@@ -573,10 +573,6 @@ msgstr "Уровень журнала"
 msgid "MTU"
 msgstr "MTU"
 
-#: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:45
-msgid "Match Process"
-msgstr "Сопоставление процесса"
-
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:370
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:395
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:559
@@ -946,23 +942,6 @@ msgstr "Режим TPROXY"
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:161
 msgid "TPROXY Port"
 msgstr "Порт TPROXY"
-
-#: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:186
-msgid "TUN Config"
-msgstr "Настройки TUN"
-
-#: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/proxy.js:206
-msgid "TUN Interval"
-msgstr "Интервал TUN"
-
-#: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/proxy.js:41
-#: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/proxy.js:47
-msgid "TUN Mode"
-msgstr "Режим TUN"
-
-#: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/proxy.js:202
-msgid "TUN Timeout"
-msgstr "Тайм-аут TUN"
 
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:122
 msgid "Test Profile"
