@@ -84,6 +84,12 @@ curl -fsSL https://github.com/lanetsky/nikkiopen/releases/latest/download/nikki_
 curl -fsSL https://github.com/lanetsky/nikkiopen/releases/latest/download/uninstall.sh | ash
 ```
 
+If `curl` is not available on your router, use `wget` instead:
+
+```shell
+wget -O - https://github.com/lanetsky/nikkiopen/releases/latest/download/uninstall.sh | ash
+```
+
 ## How To Use
 
 See [Wiki](https://github.com/lanetsky/nikkiopen/wiki)
