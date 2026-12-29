@@ -13,7 +13,7 @@
 - **HWID**: MAC-based sha256 в заголовках подписки
 - **UI**: "Taproom Nikki" брендинг
 - **Удалено**: geoip файлы, bypass China, китайские переводы, process matching (`match_process`), gVisor-стек TUN
-- **Ядро**: [lanetsky/taproom-slim](https://github.com/lanetsky/taproom-slim) — slim-форк mihomo (без gVisor, process matching и части протоколов; см. README ядра)
+- **Ядро**: [lanetsky/taproom-slim](https://github.com/lanetsky/taproom-slim) `v1.19.36-taproom-2` — slim-форк mihomo (без gVisor, process matching и части протоколов; см. README ядра)
 - **Архитектура**: только aarch64_cortex-a53
 - **OpenWrt**: 24.10 + 25.12
 

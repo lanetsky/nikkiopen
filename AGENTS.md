@@ -7,7 +7,7 @@ Binary-only mihomo package (no Go build), install via one script from router.
 
 ## Current state
 
-- mihomo (core): **taproom-slim v1.19.36-taproom** — slim fork of MetaCubeX/mihomo, repo `lanetsky/taproom-slim`; `nikki/Makefile` `PKG_VERSION=1.19.36`, release tag `v1.19.36-taproom`, asset `mihomo-linux-arm64-v1.19.36.gz`
+- mihomo (core): **taproom-slim v1.19.36-taproom-2** — slim fork of MetaCubeX/mihomo, repo `lanetsky/taproom-slim`; `nikki/Makefile` `PKG_VERSION=1.19.36`, `PKG_RELEASE=3`, `MIHOMO_VERSION=1.19.36-taproom-2`, core release tag `v1.19.36-taproom-2`, asset `mihomo-linux-arm64-v1.19.36.gz`; nikki release tag `v1.19.36-3`
 - nikki base: **upstream v1.27.0**; LuCI App Version: **1.27.0** (`luci-app-nikki/Makefile` `PKG_VERSION`)
 - OpenWrt: 24.10 + 25.12, arch: aarch64_cortex-a53
 - Default config: `nikki/files/nikki.conf`
@@ -15,7 +15,7 @@ Binary-only mihomo package (no Go build), install via one script from router.
 ## Upstream merge procedure
 
 Base is upstream **v1.27.0**. Custom-modified files - merge manually with upstream:
-- `nikki/Makefile` - rewritten to binary-only (no Go/GoBinPackage/ALTERNATIVES), `Build/Prepare` downloads slim mihomo binary from `lanetsky/taproom-slim` GitHub releases: `https://github.com/lanetsky/taproom-slim/releases/download/v$(PKG_VERSION)-taproom/mihomo-linux-arm64-v$(PKG_VERSION).gz`
+- `nikki/Makefile` - rewritten to binary-only (no Go/GoBinPackage/ALTERNATIVES), `Build/Prepare` downloads slim mihomo binary from `lanetsky/taproom-slim` GitHub releases: `https://github.com/lanetsky/taproom-slim/releases/download/v$(MIHOMO_VERSION)/mihomo-linux-arm64-v$(PKG_VERSION).gz` (`MIHOMO_VERSION=1.19.36-taproom-2`)
 - `nikki/files/nikki.conf` - default config with custom defaults (see below), incl. `log.clear_at_stop '1'`; `tun_*` options kept (default `tun_stack 'system'`), no `match_process` option
 - `nikki/files/nikki.init` - curl subscription update with HWID headers (`x-hwid`, `x-device-os`, `x-ver-os`, `x-device-model` in `update_subscription`, next to upstream's per-subscription `subscription_header` files), TZ env var passed to mihomo (after `SKIP_SYSTEM_IPV6_CHECK`) for correct core log timestamps, subscription section resolution via `uci_get` (works with anonymous sections), mixin/profile/hijack errors are logged instead of silently ignored; the merged profile is stripped of `find-process-mode` only (taproom-slim has no process matching; TUN is supported); TUN wait/routes/table 81 kept
 - `nikki/files/scripts/include.sh` - paths, `HIJACKED_FLAG_PATH`, `FIREWALL_INCLUDE_SH` and `get_hwid`/`get_openwrt_version`/`get_device_model` helper functions (no geoip), plus `nikki_uci_get`, `resolve_subscription_section`, `cleanup_leftovers` (tproxy + tun tables), `mixin_apply`, `MIXIN_EXPR`
@@ -90,7 +90,7 @@ Compared to upstream defaults:
 - Extracts `nikki_{arch}-{branch}.tar.gz`, installs ipk/apk
 - `LUCI_I18N=1` env var enables Russian translation install
 - Installer must NOT depend on `raw.githubusercontent.com` (timeout/blocked for many users) - `install.sh`/`uninstall.sh` are attached to release assets, install cmd: `https://github.com/lanetsky/nikkiopen/releases/latest/download/install.sh`
-- `install.sh` resolves the archive via `/releases/latest/download/` (no hard dependency on `api.github.com`), falls back to pinned tag `v1.19.36-2`
+- `install.sh` resolves the archive via `/releases/latest/download/` (no hard dependency on `api.github.com`), falls back to pinned tag `v1.19.36-3`
 - **Router `wget` is uclient-fetch, not busybox wget** - it does NOT support `-t` (tries) and its `-T` is a connect/request timeout. Use only flags common to busybox/uclient-fetch/GNU wget: `-q -T N -O file`. Never `-t`.
 - Tool order in scripts: **curl first** (works on routers where uclient-fetch cannot connect to github.com), wget as fallback
 - Works in its own temp dir (`mktemp -d`, removed by a trap), it does not pollute the current directory anymore
@@ -98,13 +98,13 @@ Compared to upstream defaults:
 - **Checks the exit code of `opkg install` / `apk add`** and exits with an error instead of printing "success"; on apk failure it prints the usual reasons (missing dependency like `yq`, unreachable repositories)
 - CDN jsDelivr mirror documented in README as fallback: `https://cdn.jsdelivr.net/gh/lanetsky/nikkiopen@main/install.sh`
 - `.github/workflows/sync-release-scripts.yml` - on push to main re-uploads `install.sh`/`uninstall.sh` to the latest release assets (keeps `/releases/latest/download/install.sh` fresh); release assets are cached by GitHub CDN for ~5 min after re-upload
-- Fallback tag: `v1.19.36-2` if API fails
+- Fallback tag: `v1.19.36-3` if API fails
 
 ## Build / Release
 
 - `.github/workflows/build-packages.yml` - matrix build for aarch64_cortex-a53 x openwrt-24.10, openwrt-25.12
 - `.github/workflows/release-packages.yml` - creates GitHub Release on tag push
-- Bump procedure: edit `PKG_VERSION` (core) or `PKG_RELEASE` in `nikki/Makefile`, commit, tag `vX.Y.Z-N`, push + push tags; the core release tag/asset must exist first: `v<PKG_VERSION>-taproom` / `mihomo-linux-arm64-v<PKG_VERSION>.gz` in `lanetsky/taproom-slim`
+- Bump procedure: edit `PKG_RELEASE` and `MIHOMO_VERSION` in `nikki/Makefile` (and `PKG_RELEASE` in `luci-app-nikki/Makefile`), bump `fallback_tag` in `install.sh`, commit, tag `vX.Y.Z-N`, push + push tags; the core release tag/asset must exist first in `lanetsky/taproom-slim`: tag `v<MIHOMO_VERSION>` (e.g. `v1.19.36-taproom-2`), asset `mihomo-linux-arm64-v<PKG_VERSION>.gz` (e.g. `mihomo-linux-arm64-v1.19.36.gz`)
 
 ## Checks
 

@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=nikki
 PKG_VERSION:=1.19.36
-PKG_RELEASE:=1
+PKG_RELEASE:=3
 
 PKG_LICENSE:=GPL3.0+
 PKG_MAINTAINER:=Joseph Mory <morytyann@gmail.com>
@@ -127,7 +127,8 @@ fi
 exit 0
 endef
 
-MIHOMO_BINARY_URL:=https://github.com/lanetsky/taproom-slim/releases/download/v$(PKG_VERSION)-taproom/mihomo-linux-arm64-v$(PKG_VERSION).gz
+MIHOMO_VERSION:=1.19.36-taproom-2
+MIHOMO_BINARY_URL:=https://github.com/lanetsky/taproom-slim/releases/download/v$(MIHOMO_VERSION)/mihomo-linux-arm64-v$(PKG_VERSION).gz
 
 define Build/Prepare
 	mkdir -p $(PKG_BUILD_DIR)

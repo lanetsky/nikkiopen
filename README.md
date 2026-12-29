@@ -13,7 +13,7 @@ This is a forked version of [nikkinikki-org/OpenWrt-nikki](https://github.com/ni
 - **HWID**: MAC-based sha256 sent in subscription headers
 - **UI**: "Taproom Nikki" branding
 - **Removed**: geoip files, bypass China, Chinese translations, process matching (`match_process`), gVisor TUN stack
-- **Core**: [lanetsky/taproom-slim](https://github.com/lanetsky/taproom-slim) — slim mihomo fork (no gVisor, no process matching, protocols/transports trimmed; see its README)
+- **Core**: [lanetsky/taproom-slim](https://github.com/lanetsky/taproom-slim) `v1.19.36-taproom-2` - slim mihomo fork (no gVisor, no process matching, protocols/transports trimmed; see its README)
 - **Architecture**: only aarch64_cortex-a53
 - **OpenWrt**: 24.10 + 25.12
 
