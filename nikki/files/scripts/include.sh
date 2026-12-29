@@ -33,6 +33,7 @@ HIJACK_UT="$UCODE_DIR/hijack.ut"
 # scripts
 SH_DIR="$HOME_DIR/scripts"
 INCLUDE_SH="$SH_DIR/include.sh"
+FIREWALL_INCLUDE_SH="$SH_DIR/firewall_include.sh"
 
 # nftables
 NFT_DIR="$HOME_DIR/nftables"
@@ -143,15 +144,20 @@ resolve_subscription_section() {
 # remove the leftovers of a previous run
 # (nft table, ip rules/routes, dummy device, started flag)
 cleanup_leftovers() {
-	local tproxy_route_table dummy_device
+	local tproxy_route_table tun_route_table dummy_device
 	config_load nikki
 	config_get tproxy_route_table "routing" "tproxy_route_table" "80"
+	config_get tun_route_table "routing" "tun_route_table" "81"
 	config_get dummy_device "routing" "dummy_device" "nikki-dummy"
 	nft delete table inet nikki > /dev/null 2>&1
 	ip -4 rule del table "$tproxy_route_table" > /dev/null 2>&1
+	ip -4 rule del table "$tun_route_table" > /dev/null 2>&1
 	ip -6 rule del table "$tproxy_route_table" > /dev/null 2>&1
+	ip -6 rule del table "$tun_route_table" > /dev/null 2>&1
 	ip -4 route flush table "$tproxy_route_table" > /dev/null 2>&1
+	ip -4 route flush table "$tun_route_table" > /dev/null 2>&1
 	ip -6 route flush table "$tproxy_route_table" > /dev/null 2>&1
+	ip -6 route flush table "$tun_route_table" > /dev/null 2>&1
 	ip link del "$dummy_device" > /dev/null 2>&1
 	rm -f "$STARTED_FLAG_PATH" > /dev/null 2>&1
 	rm -f "$HIJACKED_FLAG_PATH" > /dev/null 2>&1

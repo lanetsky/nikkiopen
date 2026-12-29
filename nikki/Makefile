@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=nikki
 PKG_VERSION:=1.19.36
-PKG_RELEASE:=2
+PKG_RELEASE:=1
 
 PKG_LICENSE:=GPL3.0+
 PKG_MAINTAINER:=Joseph Mory <morytyann@gmail.com>
@@ -16,7 +16,7 @@ define Package/nikki
   CATEGORY:=Network
   TITLE:=Transparent Proxy with Mihomo on OpenWrt.
   URL:=https://github.com/nikkinikki-org
-  DEPENDS:=+ca-bundle +curl +yq +firewall4 +ip-full +kmod-inet-diag +kmod-nft-socket +kmod-nft-tproxy +kmod-dummy +ucode +ucode-mod-uci +ucode-mod-ubus +nftables
+  DEPENDS:=+ca-bundle +curl +yq +firewall4 +ip-full +kmod-inet-diag +kmod-nft-socket +kmod-nft-tproxy +kmod-tun +kmod-dummy +ucode +ucode-mod-uci +ucode-mod-ubus +nftables
 endef
 
 define Package/nikki/conffiles
@@ -42,6 +42,7 @@ define Package/nikki/install
 	$(INSTALL_BIN) $(CURDIR)/files/ucode/hijack.ut $(1)/etc/nikki/ucode/hijack.ut
 
 	$(INSTALL_BIN) $(CURDIR)/files/scripts/include.sh $(1)/etc/nikki/scripts/include.sh
+	$(INSTALL_BIN) $(CURDIR)/files/scripts/firewall_include.sh $(1)/etc/nikki/scripts/firewall_include.sh
 	$(INSTALL_BIN) $(CURDIR)/files/scripts/debug.sh $(1)/etc/nikki/scripts/debug.sh
 	$(INSTALL_BIN) $(CURDIR)/files/scripts/migrate.sh $(1)/etc/nikki/scripts/migrate.sh
 	$(INSTALL_BIN) $(CURDIR)/files/scripts/check.sh $(1)/etc/nikki/scripts/check.sh
@@ -53,8 +54,12 @@ define Package/nikki/install
 	$(INSTALL_BIN) $(CURDIR)/files/nikki.init $(1)/etc/init.d/nikki
 
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
+	$(INSTALL_BIN) $(CURDIR)/files/uci-defaults/firewall.sh $(1)/etc/uci-defaults/99_firewall_nikki
 	$(INSTALL_BIN) $(CURDIR)/files/uci-defaults/init.sh $(1)/etc/uci-defaults/99_init_nikki
 	$(INSTALL_BIN) $(CURDIR)/files/uci-defaults/migrate.sh $(1)/etc/uci-defaults/99_migrate_nikki
+
+	$(INSTALL_DIR) $(1)/etc/hotplug.d/net
+	$(INSTALL_BIN) $(CURDIR)/files/nikki.hotplug.net $(1)/etc/hotplug.d/net/99-nikki
 
 	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
 	$(INSTALL_DATA) $(CURDIR)/files/nikki.upgrade $(1)/lib/upgrade/keep.d/nikki
@@ -110,9 +115,13 @@ if [ -z $${IPKG_INSTROOT} ]; then
 	# remove the leftovers of the previous run
 	nft delete table inet nikki > /dev/null 2>&1
 	ip -4 rule del table 80 > /dev/null 2>&1
+	ip -4 rule del table 81 > /dev/null 2>&1
 	ip -6 rule del table 80 > /dev/null 2>&1
+	ip -6 rule del table 81 > /dev/null 2>&1
 	ip -4 route flush table 80 > /dev/null 2>&1
+	ip -4 route flush table 81 > /dev/null 2>&1
 	ip -6 route flush table 80 > /dev/null 2>&1
+	ip -6 route flush table 81 > /dev/null 2>&1
 	ip link del nikki-dummy > /dev/null 2>&1
 fi
 exit 0

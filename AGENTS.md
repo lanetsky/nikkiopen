@@ -16,48 +16,50 @@ Binary-only mihomo package (no Go build), install via one script from router.
 
 Base is upstream **v1.27.0**. Custom-modified files - merge manually with upstream:
 - `nikki/Makefile` - rewritten to binary-only (no Go/GoBinPackage/ALTERNATIVES), `Build/Prepare` downloads slim mihomo binary from `lanetsky/taproom-slim` GitHub releases: `https://github.com/lanetsky/taproom-slim/releases/download/v$(PKG_VERSION)-taproom/mihomo-linux-arm64-v$(PKG_VERSION).gz`
-- `nikki/files/nikki.conf` - default config with custom defaults (see below), incl. `log.clear_at_stop '1'`; no `tun_*`/`match_process` options
-- `nikki/files/nikki.init` - curl subscription update with HWID headers (`x-hwid`, `x-device-os`, `x-ver-os`, `x-device-model` in `update_subscription`, next to upstream's per-subscription `subscription_header` files), TZ env var passed to mihomo (after `SKIP_SYSTEM_IPV6_CHECK`) for correct core log timestamps, subscription section resolution via `uci_get` (works with anonymous sections), mixin/profile/hijack errors are logged instead of silently ignored; the merged profile is stripped of `tun`, `find-process-mode` and `listeners[type=tun]` (taproom-slim has neither TUN nor process matching); no TUN wait/routes/table 81
-- `nikki/files/scripts/include.sh` - paths, `HIJACKED_FLAG_PATH` and `get_hwid`/`get_openwrt_version`/`get_device_model` helper functions (no geoip, no `FIREWALL_INCLUDE_SH`), plus `nikki_uci_get`, `resolve_subscription_section`, `cleanup_leftovers` (tproxy table only), `mixin_apply`, `MIXIN_EXPR`
-- `nikki/files/scripts/migrate.sh` - the whole config migration (upstream blocks + fork blocks), called by `99_migrate_nikki` and by the package postinst; deletes all removed `tun_*`/`tun_device`/`match_process` options and converts `tcp_mode`/`udp_mode` `tun` → `tproxy`
+- `nikki/files/nikki.conf` - default config with custom defaults (see below), incl. `log.clear_at_stop '1'`; `tun_*` options kept (default `tun_stack 'system'`), no `match_process` option
+- `nikki/files/nikki.init` - curl subscription update with HWID headers (`x-hwid`, `x-device-os`, `x-ver-os`, `x-device-model` in `update_subscription`, next to upstream's per-subscription `subscription_header` files), TZ env var passed to mihomo (after `SKIP_SYSTEM_IPV6_CHECK`) for correct core log timestamps, subscription section resolution via `uci_get` (works with anonymous sections), mixin/profile/hijack errors are logged instead of silently ignored; the merged profile is stripped of `find-process-mode` only (taproom-slim has no process matching; TUN is supported); TUN wait/routes/table 81 kept
+- `nikki/files/scripts/include.sh` - paths, `HIJACKED_FLAG_PATH`, `FIREWALL_INCLUDE_SH` and `get_hwid`/`get_openwrt_version`/`get_device_model` helper functions (no geoip), plus `nikki_uci_get`, `resolve_subscription_section`, `cleanup_leftovers` (tproxy + tun tables), `mixin_apply`, `MIXIN_EXPR`
+- `nikki/files/scripts/migrate.sh` - the whole config migration (upstream blocks + fork blocks), called by `99_migrate_nikki` and by the package postinst; deletes `match_process`, keeps `tun_*` options and normalizes `tun_stack` to `system` unless it is `mips` (gVisor/mixed are not available in taproom-slim)
 - `nikki/files/uci-defaults/migrate.sh` - thin wrapper that runs `/etc/nikki/scripts/migrate.sh` (do NOT duplicate the logic there)
-- `nikki/files/ucode/hijack.ut` - upstream file **with the geoip nft includes and all TUN chains/vars removed** (`router_tun`, `lan_tun`, `tun_device`, `tun_fw_*`; only redirect/tproxy remain), we do not ship `nikki/files/nftables/`
+- `nikki/files/ucode/hijack.ut` - upstream file **with the geoip nft includes removed** (TUN chains `router_tun`/`lan_tun` kept), we do not ship `nikki/files/nftables/`
 - `install.sh` - own installer (GitHub API `lanetsky/nikkiopen`), keep, do NOT adopt upstream `mihomo-meta` split
 - `luci-app-nikki/htdocs/luci-static/resources/tools/nikki.js` - copy upstream, re-add `callNikkiHwid` rpc + `hwid()` method
 - `luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js` - copy upstream, re-apply 'Taproom Nikki' branding
-- `luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js` - copy upstream, re-apply MIBoard dashboard presets + `ui_name` auto-fill (see below); TUN tab and `match_process` option removed
+- `luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js` - copy upstream, re-apply MIBoard dashboard presets + `ui_name` auto-fill (see below); TUN tab kept with `system`/`mips` stack options only (no gVisor/Mixed); `match_process` option removed
 - `luci-app-nikki/htdocs/luci-static/resources/view/nikki/profile.js` - copy upstream, keep `user_agent` default `mihomo` (upstream `clash`), `prefer` stays optional (`o.rmempty = false` dropped)
-- `luci-app-nikki/htdocs/luci-static/resources/view/nikki/proxy.js` - our version (upstream does not change it; removed `bypass_china`, TUN modes and `tun_timeout`/`tun_interval`)
+- `luci-app-nikki/htdocs/luci-static/resources/view/nikki/proxy.js` - our version (upstream does not change it; removed `bypass_china` only, TUN modes and `tun_timeout`/`tun_interval` kept)
 - `luci-app-nikki/root/usr/share/rpcd/ucode/luci.nikki` - copy upstream (url fix `api_tls_listen ?? api_listen`), re-add `hwid` method
-- `luci-app-nikki/po/ru/nikki.po` - copy upstream, remove 'Bypass China Mainland IP' entries, TUN entries and 'Match Process', rename msgstr 'Nikki'→'Taproom Nikki', translate new strings
+- `luci-app-nikki/po/ru/nikki.po` - copy upstream, remove 'Bypass China Mainland IP' and 'Match Process' entries, rename msgstr 'Nikki'→'Taproom Nikki', translate new strings
 
 Files copied from upstream v1.27.0 without changes:
 - `nikki/files/nikki.upgrade`
-- `nikki/files/scripts/debug.sh` (TUN route output removed)
-- `nikki/files/ucode/include.uc` (`mixin.uc` is modified: no `tun`, no `find-process-mode`)
+- `nikki/files/nikki.hotplug.net` (restores the TUN routes when the device is recreated, needs `routing.tun_device` set by `service_started`)
+- `nikki/files/scripts/debug.sh`, `firewall_include.sh`
+- `nikki/files/ucode/include.uc` (`mixin.uc` is modified: no `find-process-mode`; TUN kept)
 - `nikki/files/mixin.yaml`
-- `nikki/files/uci-defaults/init.sh`
+- `nikki/files/uci-defaults/firewall.sh`, `init.sh`
 - `luci-app-nikki/Makefile` (PKG_VERSION:=1.27.0 - keeps App Version in sync; own `PKG_RELEASE` - bump it for fork-specific LuCI changes, otherwise opkg skips same-version packages)
 - `luci-app-nikki/htdocs/luci-static/resources/view/nikki/editor.js`, `log.js`
 - `luci-app-nikki/root/usr/share/rpcd/acl.d/luci-app-nikki.json` (`/tmp/log/nikki/*.log` access)
-- `luci-app-nikki/po/templates/nikki.pot` (TUN and Match Process entries removed)
+- `luci-app-nikki/po/templates/nikki.pot` (Match Process entries removed)
 
-Ignore/skip from upstream: `mihomo-alpha/`, `mihomo-meta/` Makefiles (upstream moved core to separate `+mihomo` pkg - we keep binary inside nikki), `luci-app-nikki/po/es/` (we ship ru only). After merge, delete `nikki/files/nftables/`, `nikki/files/nikki.hotplug.net`, `nikki/files/scripts/firewall_include.sh`, `nikki/files/uci-defaults/firewall.sh` if they appear (no TUN in this fork).
+Ignore/skip from upstream: `mihomo-alpha/`, `mihomo-meta/` Makefiles (upstream moved core to separate `+mihomo` pkg - we keep binary inside nikki), `luci-app-nikki/po/es/` (we ship ru only). After merge, delete `nikki/files/nftables/` if it appears (we use ucode hijack.ut instead).
 
 ## Our customizations vs upstream
 
 - DNS: 1.1.1.1 + 8.8.8.8 (upstream uses Chinese 223.5.5.5)
-- Mode: tproxy/tproxy only; TUN, process matching and removed protocols are not supported (taproom-slim core)
+- Mode: tproxy/tproxy default; TUN supported (`system`/`mips` stacks only, no gVisor), process matching and removed protocols are not supported (taproom-slim core)
 - HWID: MAC-based sha256 in subscription headers
 - UI: "Taproom Nikki" branding
 - Dashboard picker in Mixin: extra MIBoard presets (`blagodaren/miboard`) + `ui_name` auto-fill; default panel stays Zashboard (upstream's gh-pages URL)
-- Removed: geoip files, bypass China, Chinese translations, TUN (mixin/init/hijack/LuCI/scripts), process matching (`match_process`), `firewall_include.sh`, `nikki.hotplug.net`
+- Removed: geoip files, bypass China, Chinese translations, process matching (`match_process`), gVisor TUN stack (TUN itself is kept: `mips`/`system`)
 - `+curl` in DEPENDS required: nikki.init uses curl for subscription updates
+- `+kmod-tun` in DEPENDS: TUN mode needs it
 - `+ucode +ucode-mod-uci +ucode-mod-ubus +nftables` in DEPENDS: the mixin (`ucode -S mixin.uc`) and the hijack (`utpl -S hijack.ut`) need them
-- Package lifecycle scripts (`nikki/Makefile`): `preinst` stops the running service + cleans leftovers before the package is replaced, `postinst` runs the migration and restarts the service, `prerm` stops the service and cleans leftovers, `postrm` removes the nft/ip leftovers (tproxy table 80 only, no kmod-tun)
-- Config compatibility with the official nikki 2026.x (see `nikki/files/scripts/migrate.sh`): anonymous subscription sections are renamed to a named one, `bypass_china_mainland_ip*` is forced to 0, missing proxy options are restored, removed `tun_*`/`tun_device`/`match_process` options are deleted, `tcp_mode`/`udp_mode` `tun` becomes `tproxy`
+- Package lifecycle scripts (`nikki/Makefile`): `preinst` stops the running service + cleans leftovers before the package is replaced, `postinst` runs the migration and restarts the service, `prerm` stops the service and cleans leftovers, `postrm` removes the firewall include and the nft/ip leftovers (tables 80/81)
+- Config compatibility with the official nikki 2026.x (see `nikki/files/scripts/migrate.sh`): anonymous subscription sections are renamed to a named one, `bypass_china_mainland_ip*` is forced to 0, missing proxy options are restored, `match_process` is deleted, `tun_stack` is normalized to `mips`/`system` (no gVisor)
 - Nothing fails silently anymore: the mixin, the profile checks, the ip rules and the nft hijack log their errors to `/var/log/nikki/app.log`
-- Upstream v1.27.0 features kept as is: named subscription sections (`profile` = `subscription:<section>`), per-subscription request headers (`config subscription_header`, `for_info`/`for_content`), `HIJACKED_FLAG_PATH`, `shellquote` in `include.uc` (`routing.tun_device` and `nikki.hotplug.net` are gone with TUN)
+- Upstream v1.27.0 features kept as is: named subscription sections (`profile` = `subscription:<section>`), per-subscription request headers (`config subscription_header`, `for_info`/`for_content`), `routing.tun_device` written on start, `nikki.hotplug.net` TUN route restore, `HIJACKED_FLAG_PATH`, `shellquote` in `include.uc`
 
 ## Dashboard (Mixin → External Control Config)
 
@@ -72,7 +74,7 @@ Ignore/skip from upstream: `mihomo-alpha/`, `mihomo-meta/` Makefiles (upstream m
 
 Compared to upstream defaults:
 - `config config`: `enabled=1`, `test_profile=0`, `scheduled_restart=1`, `scheduled_restart_cron='0 4 * * 1'` (Mon 04:00)
-- `config mixin`: `ui_name='zashboard'` (upstream unset), `ui_url` = Zashboard gh-pages (same as upstream v1.27.0); no `tun_*` and no `match_process` options
+- `config mixin`: `ui_name='zashboard'` (upstream unset), `tun_stack='system'` (upstream 'mixed'; `system`/`mips` only), `ui_url` = Zashboard gh-pages (same as upstream v1.27.0); no `match_process` option
 - `config procd`: `fast_reload=1`
 - no default `config.profile` / `config subscription` (same as upstream v1.27.0 - the user picks a profile in LuCI)
 - `config proxy`: `ipv6_dns_hijack=0`, `ipv6_proxy=0`
@@ -106,9 +108,9 @@ Compared to upstream defaults:
 
 ## Checks
 
-- **On the router**: `/etc/init.d/nikki check` (script `nikki/files/scripts/check.sh`) prints the effective settings - dashboard (`ui_path`/`ui_name`/`ui_url`), proxy modes and ports, dns, api, the counts of `proxies`/`rules`/`rule-providers` in the config the core actually loaded (`/etc/nikki/run/config.yaml`), and the state of the nft table `inet nikki` and the ip rules/routes of table 80 (tproxy)
-- **In the app log**: every start writes a one line summary, e.g. `[Config] ui=ui/zashboard mode=tproxy/tproxy redir=7891 tproxy=7892 dns=[::]:1053 api=[::]:9090`
-- **Static**: `tests/check_defaults.sh` asserts the defaults of a fresh installation (ui_name/ui_url, modes, ports, dns, api, routing table 80, log options, no removed `tun_*`/`match_process` options, no `bypass_china_mainland_ip`, no gvisor). Run it after any change of `nikki/files/nikki.conf`: `sh tests/check_defaults.sh nikki/files/nikki.conf`
+- **On the router**: `/etc/init.d/nikki check` (script `nikki/files/scripts/check.sh`) prints the effective settings - dashboard (`ui_path`/`ui_name`/`ui_url`), tun (`stack`), proxy modes and ports, dns, api, the counts of `proxies`/`rules`/`rule-providers` in the config the core actually loaded (`/etc/nikki/run/config.yaml`), and the state of the nft table `inet nikki` and the ip rules/routes of tables 80/81
+- **In the app log**: every start writes a one line summary, e.g. `[Config] ui=ui/zashboard tun_stack=system mode=tproxy/tproxy redir=7891 tproxy=7892 dns=[::]:1053 api=[::]:9090`
+- **Static**: `tests/check_defaults.sh` asserts the defaults of a fresh installation (ui_name/ui_url, tun stack/device, modes, ports, dns, api, routing tables, log options, no `match_process` option, no `bypass_china_mainland_ip`, no gvisor). Run it after any change of `nikki/files/nikki.conf`: `sh tests/check_defaults.sh nikki/files/nikki.conf`
 
 ## Access Control
 

@@ -55,6 +55,11 @@ case "$(opt "mixin" "ui_url")" in
 	*) echo "  FAIL mixin.ui_url: expected zashboard, got '$(opt "mixin" "ui_url")'"; FAILS=$((FAILS + 1)) ;;
 esac
 
+echo "[tun]"
+eq "$(opt "mixin" "tun_enabled")" "1" "mixin.tun_enabled"
+eq "$(opt "mixin" "tun_stack")" "system" "mixin.tun_stack"
+ne "$(opt "mixin" "tun_device")" "mixin.tun_device"
+
 echo "[proxy]"
 eq "$(opt "proxy" "enabled")" "1" "proxy.enabled"
 eq "$(opt "proxy" "tcp_mode")" "tproxy" "proxy.tcp_mode"
@@ -76,15 +81,16 @@ ne "$(opt "mixin" "api_listen")" "mixin.api_listen"
 
 echo "[routing]"
 eq "$(opt "routing" "tproxy_route_table")" "80" "routing.tproxy_route_table"
+eq "$(opt "routing" "tun_route_table")" "81" "routing.tun_route_table"
 eq "$(opt "routing" "dummy_device")" "nikki-dummy" "routing.dummy_device"
 
 echo "[removed options]"
 CHECKS=$((CHECKS + 1))
-if grep -Eq "tun_|match_process" "$CONFIG"; then
-	echo "  FAIL removed options (tun_*, match_process) must not be in the config"
+if grep -q "match_process" "$CONFIG"; then
+	echo "  FAIL removed option match_process must not be in the config"
 	FAILS=$((FAILS + 1))
 else
-	echo "  ok   no tun_*/match_process options"
+	echo "  ok   no match_process option"
 fi
 
 echo "[log]"

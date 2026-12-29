@@ -9,11 +9,11 @@ English | [Русский](README.ru.md)
 This is a forked version of [nikkinikki-org/OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) with the following modifications:
 
 - **DNS**: 1.1.1.1 + 8.8.8.8 (instead of Chinese 223.5.5.5)
-- **Mode**: tproxy/tproxy only; TUN is removed (slim core `taproom-slim`, v1.19.36-taproom)
+- **Mode**: tproxy/tproxy default; Redirect/TPROXY/TUN supported (TUN stacks: `system`, `mips`; gVisor removed)
 - **HWID**: MAC-based sha256 sent in subscription headers
 - **UI**: "Taproom Nikki" branding
-- **Removed**: geoip files, bypass China, Chinese translations
-- **Core**: [lanetsky/taproom-slim](https://github.com/lanetsky/taproom-slim) — slim mihomo fork (no TUN, no process matching, protocols/transports trimmed; see its README)
+- **Removed**: geoip files, bypass China, Chinese translations, process matching (`match_process`), gVisor TUN stack
+- **Core**: [lanetsky/taproom-slim](https://github.com/lanetsky/taproom-slim) — slim mihomo fork (no gVisor, no process matching, protocols/transports trimmed; see its README)
 - **Architecture**: only aarch64_cortex-a53
 - **OpenWrt**: 24.10 + 25.12
 
@@ -39,7 +39,7 @@ Transparent Proxy with Mihomo on OpenWrt.
 
 ## Feature
 
-- Transparent Proxy (Redirect/TPROXY, IPv4 and/or IPv6)
+- Transparent Proxy (Redirect/TPROXY/TUN, IPv4 and/or IPv6)
 - Access Control
 - Profile Mixin
 - Profile Editor
@@ -113,6 +113,7 @@ Note that the steps above may change base on config.
 - kmod-inet-diag
 - kmod-nft-socket
 - kmod-nft-tproxy
+- kmod-tun
 - kmod-dummy
 
 ## Contributors

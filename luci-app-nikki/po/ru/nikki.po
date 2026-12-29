@@ -943,6 +943,23 @@ msgstr "Режим TPROXY"
 msgid "TPROXY Port"
 msgstr "Порт TPROXY"
 
+#: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/mixin.js:186
+msgid "TUN Config"
+msgstr "Настройки TUN"
+
+#: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/proxy.js:206
+msgid "TUN Interval"
+msgstr "Интервал TUN"
+
+#: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/proxy.js:41
+#: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/proxy.js:47
+msgid "TUN Mode"
+msgstr "Режим TUN"
+
+#: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/proxy.js:202
+msgid "TUN Timeout"
+msgstr "Тайм-аут TUN"
+
 #: applications/luci-app-nikki/htdocs/luci-static/resources/view/nikki/app.js:122
 msgid "Test Profile"
 msgstr "Проверить профиль"

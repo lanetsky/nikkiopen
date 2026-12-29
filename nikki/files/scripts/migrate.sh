@@ -115,11 +115,18 @@ proxy_transparent_proxy=$(uci -q get nikki.proxy.transparent_proxy); [ -n "$prox
 section_routing=$(uci -q get nikki.routing); [ -z "$section_routing" ] && {
 	uci set nikki.routing=routing
 	uci set nikki.routing.tproxy_fw_mark=0x80
+	uci set nikki.routing.tun_fw_mark=0x81
 	uci set nikki.routing.tproxy_rule_pref=1024
+	uci set nikki.routing.tun_rule_pref=1025
 	uci set nikki.routing.tproxy_route_table=80
+	uci set nikki.routing.tun_route_table=81
 	uci set nikki.routing.cgroup_id=0x12061206
 	uci set nikki.routing.cgroup_name=nikki
 }
+
+proxy_tun_timeout=$(uci -q get nikki.proxy.tun_timeout); [ -z "$proxy_tun_timeout" ] && uci set nikki.proxy.tun_timeout=30
+
+proxy_tun_interval=$(uci -q get nikki.proxy.tun_interval); [ -z "$proxy_tun_interval" ] && uci set nikki.proxy.tun_interval=1
 
 # since v1.23.1
 
@@ -180,6 +187,7 @@ proxy_reserved_ip6=$(uci -q get nikki.proxy.reserved_ip6); [ -z "$proxy_reserved
 # since v1.24.3
 
 routing_tproxy_fw_mask=$(uci -q get nikki.routing.tproxy_fw_mask); [ -z "$routing_tproxy_fw_mask" ] && uci set nikki.routing.tproxy_fw_mask=0xFF
+routing_tun_fw_mask=$(uci -q get nikki.routing.tun_fw_mask); [ -z "$routing_tun_fw_mask" ] && uci set nikki.routing.tun_fw_mask=0xFF
 
 section_procd=$(uci -q get nikki.procd); [ -z "$section_procd" ] && {
 	uci set nikki.procd=procd
@@ -203,6 +211,7 @@ section_core=$(uci -q get nikki.core); [ -z "$section_core" ] && {
 	uci set nikki.core=core
 	uci set nikki.core.redirect_listener_name=redir-in
 	uci set nikki.core.tproxy_listener_name=tproxy-in
+	uci set nikki.core.tun_listener_name=tun-in
 }
 
 # since v1.25.3
@@ -272,20 +281,15 @@ if [ -z "$mixin_ui_name" ]; then
 	esac
 fi
 
-# 5. tun and process matching are removed in the taproom-slim core
-for removed_opt in \
-	nikki.mixin.tun_enabled nikki.mixin.tun_device nikki.mixin.tun_stack \
-	nikki.mixin.tun_mtu nikki.mixin.tun_gso nikki.mixin.tun_gso_max_size \
-	nikki.mixin.tun_dns_hijack nikki.mixin.tun_dns_hijacks \
-	nikki.mixin.match_process \
-	nikki.proxy.tun_timeout nikki.proxy.tun_interval \
-	nikki.core.tun_listener_name \
-	nikki.routing.tun_fw_mark nikki.routing.tun_fw_mask nikki.routing.tun_rule_pref \
-	nikki.routing.tun_route_table nikki.routing.tun_device; do
-	uci -q get "$removed_opt" > /dev/null 2>&1 && uci -q delete "$removed_opt"
-done
-[ "$(uci -q get nikki.proxy.tcp_mode)" = "tun" ] && uci set nikki.proxy.tcp_mode=tproxy
-[ "$(uci -q get nikki.proxy.udp_mode)" = "tun" ] && uci set nikki.proxy.udp_mode=tproxy
+# 5. the tun stack: only mips/system are available in taproom-slim (no gvisor)
+mixin_tun_stack=$(uci -q get nikki.mixin.tun_stack)
+case "$mixin_tun_stack" in
+	mips) ;;
+	*) uci set nikki.mixin.tun_stack='system' ;;
+esac
+
+# 6. process matching is removed in the taproom-slim core
+uci -q get nikki.mixin.match_process > /dev/null 2>&1 && uci -q delete nikki.mixin.match_process
 
 # commit
 uci commit nikki

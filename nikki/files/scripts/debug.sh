@@ -203,6 +203,11 @@ TPROXY:
 `
 ip route list table "$(uci get nikki.routing.tproxy_route_table)"
 `
+
+TUN: 
+`
+ip route list table "$(uci get nikki.routing.tun_route_table)"
+`
 \`\`\`
 ## ip6 rule
 \`\`\`
@@ -215,6 +220,11 @@ ip -6 rule list
 TPROXY: 
 `
 ip -6 route list table "$(uci get nikki.routing.tproxy_route_table)"
+`
+
+TUN: 
+`
+ip -6 route list table "$(uci get nikki.routing.tun_route_table)"
 `
 \`\`\`
 ## nftables

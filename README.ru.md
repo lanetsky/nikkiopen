@@ -9,11 +9,11 @@
 Это форк версия [nikkinikki-org/OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) со следующими изменениями:
 
 - **DNS**: 1.1.1.1 + 8.8.8.8 (вместо китайского 223.5.5.5)
-- **Режим**: tproxy/tproxy; TUN удалён (slim-ядро taproom-slim, v1.19.36-taproom)
+- **Режим**: tproxy/tproxy по умолчанию; поддерживаются Redirect/TPROXY/TUN (стеки TUN: `system`, `mips`; gVisor удалён)
 - **HWID**: MAC-based sha256 в заголовках подписки
 - **UI**: "Taproom Nikki" брендинг
-- **Удалено**: geoip файлы, bypass China, китайские переводы
-- **Ядро**: [lanetsky/taproom-slim](https://github.com/lanetsky/taproom-slim) — slim-форк mihomo (без TUN, process matching и части протоколов; см. README ядра)
+- **Удалено**: geoip файлы, bypass China, китайские переводы, process matching (`match_process`), gVisor-стек TUN
+- **Ядро**: [lanetsky/taproom-slim](https://github.com/lanetsky/taproom-slim) — slim-форк mihomo (без gVisor, process matching и части протоколов; см. README ядра)
 - **Архитектура**: только aarch64_cortex-a53
 - **OpenWrt**: 24.10 + 25.12
 
@@ -39,7 +39,7 @@
 
 ## Возможности
 
-- Прозрачный прокси (Redirect/TPROXY, IPv4 и/или IPv6)
+- Прозрачный прокси (Redirect/TPROXY/TUN, IPv4 и/или IPv6)
 - Контроль доступа
 - Profile Mixin
 - Редактор профилей
@@ -108,6 +108,7 @@ curl -fsSL https://github.com/lanetsky/nikkiopen/releases/latest/download/uninst
 - kmod-inet-diag
 - kmod-nft-socket
 - kmod-nft-tproxy
+- kmod-tun
 - kmod-dummy
 
 ## Вклад

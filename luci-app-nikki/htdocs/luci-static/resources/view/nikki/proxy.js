@@ -38,11 +38,13 @@ return view.extend({
         o.placeholder = _('Disable');
         o.value('redirect', _('Redirect Mode'));
         o.value('tproxy', _('TPROXY Mode'));
+        o.value('tun', _('TUN Mode'));
 
         o = s.taboption('proxy', form.ListValue, 'udp_mode', _('UDP Mode'));
         o.optional = true;
         o.placeholder = _('Disable');
         o.value('tproxy', _('TPROXY Mode'));
+        o.value('tun', _('TUN Mode'));
 
         o = s.taboption('proxy', form.Flag, 'ipv4_dns_hijack', _('IPv4 DNS Hijack'));
         o.rmempty = false;
@@ -190,6 +192,14 @@ return view.extend({
 
         o = s.taboption('misc', form.DynamicList, 'reserved_ip6', _('Reserved IP6'));
         o.datatype = 'ip6addr';
+
+        o = s.taboption('misc', form.Value, 'tun_timeout', _('TUN Timeout'));
+        o.datatype = 'uinteger';
+        o.rmempty = false;
+
+        o = s.taboption('misc', form.Value, 'tun_interval', _('TUN Interval'));
+        o.datatype = 'uinteger';
+        o.rmempty = false;
 
         return m.render();
     }

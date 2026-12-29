@@ -91,16 +91,18 @@ start_service() {
 	config_get_bool env_skip_system_ipv6_check "procd" "env_skip_system_ipv6_check" 0
 	## mixin config
 	### dashboard and stack
-	local mixin_ui_path mixin_ui_name mixin_redir_port mixin_tproxy_port mixin_dns_listen mixin_api_listen
+	local mixin_ui_path mixin_ui_name mixin_tun_stack mixin_redir_port mixin_tproxy_port mixin_dns_listen mixin_api_listen
 	config_get mixin_ui_path "mixin" "ui_path"
 	config_get mixin_ui_name "mixin" "ui_name"
+	config_get mixin_tun_stack "mixin" "tun_stack"
 	config_get mixin_redir_port "mixin" "redir_port"
 	config_get mixin_tproxy_port "mixin" "tproxy_port"
 	config_get mixin_dns_listen "mixin" "dns_listen"
 	config_get mixin_api_listen "mixin" "api_listen"
 	### overwrite
-	local overwrite_authentication overwrite_fake_ip_filter overwrite_hosts overwrite_dns_nameserver overwrite_dns_nameserver_policy overwrite_sniffer_sniff overwrite_sniffer_force_domain_name overwrite_sniffer_ignore_domain_name
+	local overwrite_authentication overwrite_tun_dns_hijack overwrite_fake_ip_filter overwrite_hosts overwrite_dns_nameserver overwrite_dns_nameserver_policy overwrite_sniffer_sniff overwrite_sniffer_force_domain_name overwrite_sniffer_ignore_domain_name
 	config_get_bool overwrite_authentication "mixin" "authentication" 0
+	config_get_bool overwrite_tun_dns_hijack "mixin" "tun_dns_hijack" 0
 	config_get_bool overwrite_fake_ip_filter "mixin" "fake_ip_filter" 0
 	config_get_bool overwrite_hosts "mixin" "hosts" 0
 	config_get_bool overwrite_dns_nameserver "mixin" "dns_nameserver" 0
@@ -112,9 +114,10 @@ start_service() {
 	local mixin_file_content
 	config_get_bool mixin_file_content "mixin" "mixin_file_content" 0
 	## core config
-	local redirect_listener_name tproxy_listener_name
+	local redirect_listener_name tproxy_listener_name tun_listener_name
 	config_get redirect_listener_name "core" "redirect_listener_name"
 	config_get tproxy_listener_name "core" "tproxy_listener_name"
+	config_get tun_listener_name "core" "tun_listener_name"
 	## proxy config
 	local proxy_enabled ipv4_dns_hijack ipv6_dns_hijack tcp_mode udp_mode
 	config_get_bool proxy_enabled "proxy" "enabled" 0
@@ -165,7 +168,7 @@ start_service() {
 		return
 	fi
 	# log the effective settings
-	log "Config" "ui=$mixin_ui_path/${mixin_ui_name:-NOT SET} mode=$tcp_mode/$udp_mode redir=$mixin_redir_port tproxy=$mixin_tproxy_port dns=$mixin_dns_listen api=$mixin_api_listen"
+	log "Config" "ui=$mixin_ui_path/${mixin_ui_name:-NOT SET} tun_stack=$mixin_tun_stack mode=$tcp_mode/$udp_mode redir=$mixin_redir_port tproxy=$mixin_tproxy_port dns=$mixin_dns_listen api=$mixin_api_listen"
 	# mixin
 	if [ "$core_only" = 0 ]; then
 		log "Mixin" "Mixin config."
@@ -173,6 +176,9 @@ start_service() {
 		{
 			if [ "$overwrite_authentication" = 1 ]; then
 				yq -M -i 'del(.authentication)' "$RUN_PROFILE_PATH"
+			fi
+			if [ "$overwrite_tun_dns_hijack" = 1 ]; then
+				yq -M -i 'del(.tun.dns-hijack)' "$RUN_PROFILE_PATH"
 			fi
 			if [ "$overwrite_fake_ip_filter" = 1 ]; then
 				yq -M -i 'del(.dns.fake-ip-filter)' "$RUN_PROFILE_PATH"
@@ -200,10 +206,13 @@ start_service() {
 			elif [ "$mixin_file_content" = 1 ]; then
 				mixin_apply "$RUN_PROFILE_PATH" "$MIXIN_FILE_PATH"
 			fi
-			# the taproom-slim core has no TUN and no process matching
-			yq -M -i 'del(.tun) | del(.find-process-mode)' "$RUN_PROFILE_PATH"
-			if yq -M -e 'has("listeners")' "$RUN_PROFILE_PATH" > /dev/null 2>&1; then
-				yq -M -i 'del(.listeners[] | select(.type == "tun"))' "$RUN_PROFILE_PATH"
+			if [ "$proxy_enabled" = 1 ]; then
+				if yq -M -e 'has("tun")' "$RUN_PROFILE_PATH" > /dev/null 2>&1; then
+					yq -M -i '(.tun) |= (.auto-route = false | .auto-redirect = false | .auto-detect-interface = false | .disable-icmp-forwarding = true)' "$RUN_PROFILE_PATH"
+				fi
+				if yq -M -e 'has("listeners")' "$RUN_PROFILE_PATH" > /dev/null 2>&1; then
+					yq -M -i '(.listeners[] | select(.type == "tun")) |= (.auto-route = false | .auto-redirect = false | .auto-detect-interface = false | .disable-icmp-forwarding = true)' "$RUN_PROFILE_PATH"
+				fi
 			fi
 		} 2> "$TEMP_DIR/mixin.err"
 		if [ -s "$TEMP_DIR/mixin.err" ]; then
@@ -213,6 +222,8 @@ start_service() {
 			log "Mixin" "Mixin config applied."
 		fi
 	fi
+	# the taproom-slim core has no process matching
+	yq -M -i 'del(.find-process-mode)' "$RUN_PROFILE_PATH"
 	# check profile
 	if [ "$core_only" = 0 ] && [ "$proxy_enabled" = 1 ]; then
 		log "Profile" "Checking..."
@@ -236,6 +247,14 @@ start_service() {
 			if yq -M -e "(has(\"tproxy-port\") or (has(\"listeners\") and .listeners | any_c(.name == \"$tproxy_listener_name\" and .type == \"tproxy\"))) | not" "$RUN_PROFILE_PATH" > /dev/null 2>&1; then
 				log "Profile" "Check failed."
 				log "Profile" "TPROXY Port/Listener should be defined."
+				log "App" "Exit."
+				return
+			fi
+		fi
+		if [ "$tcp_mode" = "tun" ] || [ "$udp_mode" = "tun" ]; then
+			if yq -M -e "(has(\"tun\") and (.tun | .enable) and (.tun | has(\"device\"))) or (has(\"listeners\") and .listeners | any_c(.name == \"$tun_listener_name\" and .type == \"tun\" and has(\"device\")))) | not" "$RUN_PROFILE_PATH" > /dev/null 2>&1; then
+				log "Profile" "Check failed."
+				log "Profile" "TUN should be defined."
 				log "App" "Exit."
 				return
 			fi
@@ -328,19 +347,27 @@ service_started() {
 	fi
 	# get config
 	## core
+	local tun_listener_name
+	config_get tun_listener_name "core" "tun_listener_name"
 	## proxy config
 	### general
-	local tcp_mode udp_mode ipv4_proxy ipv6_proxy
+	local tcp_mode udp_mode ipv4_proxy ipv6_proxy tun_timeout tun_interval
 	config_get tcp_mode "proxy" "tcp_mode"
 	config_get udp_mode "proxy" "udp_mode"
 	config_get_bool ipv4_proxy "proxy" "ipv4_proxy" 0
 	config_get_bool ipv6_proxy "proxy" "ipv6_proxy" 0
+	config_get tun_timeout "proxy" "tun_timeout" 30
+	config_get tun_interval "proxy" "tun_interval" 1
 	## routing config
-	local tproxy_fw_mark tproxy_fw_mask tproxy_rule_pref tproxy_route_table cgroup_id cgroup_name dummy_device
+	local tproxy_fw_mark tproxy_fw_mask tun_fw_mark tun_fw_mask tproxy_rule_pref tun_rule_pref tproxy_route_table tun_route_table cgroup_id cgroup_name dummy_device
 	config_get tproxy_fw_mark "routing" "tproxy_fw_mark" "0x80"
 	config_get tproxy_fw_mask "routing" "tproxy_fw_mask" "0xFF"
+	config_get tun_fw_mark "routing" "tun_fw_mark" "0x81"
+	config_get tun_fw_mask "routing" "tun_fw_mask" "0xFF"
 	config_get tproxy_rule_pref "routing" "tproxy_rule_pref" "1024"
+	config_get tun_rule_pref "routing" "tun_rule_pref" "1025"
 	config_get tproxy_route_table "routing" "tproxy_route_table" "80"
+	config_get tun_route_table "routing" "tun_route_table" "81"
 	config_get cgroup_id "routing" "cgroup_id" "0x12061206"
 	config_get cgroup_name "routing" "cgroup_name" "nikki"
 	config_get dummy_device "routing" "dummy_device" "nikki-dummy"
@@ -349,10 +376,35 @@ service_started() {
 	if [ "$tcp_mode" = "tproxy" ] || [ "$udp_mode" = "tproxy" ]; then
 		tproxy_enable=1
 	fi
+	local tun_enable; tun_enable=0
+	if [ "$tcp_mode" = "tun" ] || [ "$udp_mode" = "tun" ]; then
+		tun_enable=1
+	fi
 	local dns_mode; dns_mode=$(yq -M '.dns.enhanced-mode // ""' "$RUN_PROFILE_PATH")
 	local fake_ip6_range; fake_ip6_range=$(yq -M '.dns.fake-ip-range6 // ""' "$RUN_PROFILE_PATH")
+	local tun_device; tun_device=$(yq -M "(.tun | select(.enable) | .device) // (.listeners[] | select(.name == \"$tun_listener_name\" and .type == \"tun\") | .device)" "$RUN_PROFILE_PATH")
+	# update routing config
+	uci_set nikki routing tun_device "$tun_device"
+	uci_commit nikki
 	# proxy
 	log "Proxy" "Enabled."
+	# wait for tun device online
+	if [ "$tun_enable" = 1 ]; then
+		log "Proxy" "Waiting for tun device online within $tun_timeout seconds..."
+		while [ "$tun_timeout" -gt 0 ]; do
+			if ip -j link show dev "$tun_device" 2>/dev/null | jsonfilter -q -e "@[@['flags'][@='UP']]" > /dev/null 2>&1; then
+				log "Proxy" "TUN device is online."
+				break
+			fi
+			tun_timeout=$((tun_timeout - tun_interval))
+			sleep "$tun_interval"
+		done
+		if [ "$tun_timeout" -le 0 ]; then
+			log "Proxy" "Timeout, TUN device is not online."
+			log "App" "Exit."
+			return
+		fi
+	fi
 	# fix compatible with dockerd
 	## cgroupfs-mount
 	### when cgroupfs-mount is installed, cgroupv1 will mounted instead of cgroupv2, we need to create cgroup manually
@@ -393,6 +445,21 @@ service_started() {
 			ip -6 rule show 2>/dev/null | grep -q "lookup $tproxy_route_table" || log "Proxy" "Failed to add the IPv6 tproxy rule."
 			ip -6 route show table "$tproxy_route_table" 2>/dev/null | grep -q "default" || log "Proxy" "Failed to add the IPv6 tproxy route."
 		fi
+	fi
+	if [ "$tun_enable" = 1 ]; then
+		if [ "$ipv4_proxy" = 1 ]; then
+			ip -4 route add unicast default dev "$tun_device" table "$tun_route_table" 2>/dev/null
+			ip -4 rule add pref "$tun_rule_pref" fwmark "$tun_fw_mark/$tun_fw_mask" table "$tun_route_table" 2>/dev/null
+			ip -4 rule show 2>/dev/null | grep -q "lookup $tun_route_table" || log "Proxy" "Failed to add the IPv4 tun rule."
+			ip -4 route show table "$tun_route_table" 2>/dev/null | grep -q "default" || log "Proxy" "Failed to add the IPv4 tun route."
+		fi
+		if [ "$ipv6_proxy" = 1 ]; then
+			ip -6 route add unicast default dev "$tun_device" table "$tun_route_table" 2>/dev/null
+			ip -6 rule add pref "$tun_rule_pref" fwmark "$tun_fw_mark/$tun_fw_mask" table "$tun_route_table" 2>/dev/null
+			ip -6 rule show 2>/dev/null | grep -q "lookup $tun_route_table" || log "Proxy" "Failed to add the IPv6 tun rule."
+			ip -6 route show table "$tun_route_table" 2>/dev/null | grep -q "default" || log "Proxy" "Failed to add the IPv6 tun route."
+		fi
+		$FIREWALL_INCLUDE_SH
 	fi
 	if [ "$dns_mode" = "fake-ip" ] && [ -n "$fake_ip6_range" ]; then
 		ip link add "$dummy_device" type dummy
@@ -435,8 +502,9 @@ cleanup() {
 	local log_clear_at_stop
 	config_get_bool log_clear_at_stop "log" "clear_at_stop" 0
 	## routing config
-	local tproxy_route_table dummy_device
+	local tproxy_route_table tun_route_table dummy_device
 	config_get tproxy_route_table "routing" "tproxy_route_table" "80"
+	config_get tun_route_table "routing" "tun_route_table" "81"
 	config_get dummy_device "routing" "dummy_device" "nikki-dummy"
 	# clear logs if needed
 	if [  "$log_clear_at_stop" = 1 ]; then
@@ -446,10 +514,14 @@ cleanup() {
 	fi
 	# delete routing policy
 	ip -4 rule del table "$tproxy_route_table" > /dev/null 2>&1
+	ip -4 rule del table "$tun_route_table" > /dev/null 2>&1
 	ip -6 rule del table "$tproxy_route_table" > /dev/null 2>&1
+	ip -6 rule del table "$tun_route_table" > /dev/null 2>&1
 	# delete routing table
 	ip -4 route flush table "$tproxy_route_table" > /dev/null 2>&1
+	ip -4 route flush table "$tun_route_table" > /dev/null 2>&1
 	ip -6 route flush table "$tproxy_route_table" > /dev/null 2>&1
+	ip -6 route flush table "$tun_route_table" > /dev/null 2>&1
 	# delete dummy device
 	ip -6 link del "$dummy_device" > /dev/null 2>&1
 	# delete hijack

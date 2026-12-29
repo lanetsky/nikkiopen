@@ -205,6 +205,46 @@ return view.extend({
         so.password = true;
         so.rmempty = false;
 
+        s.tab('tun', _('TUN Config'));
+
+        o = s.taboption('tun', form.ListValue, 'tun_enabled', _('Enable'));
+        o.optional = true;
+        o.placeholder = _('Unmodified');
+        o.value('0', _('Disable'));
+        o.value('1', _('Enable'));
+
+        o = s.taboption('tun', form.Value, 'tun_device', _('Device Name'));
+        o.placeholder = _('Unmodified');
+
+        o = s.taboption('tun', form.ListValue, 'tun_stack', _('Stack'));
+        o.optional = true;
+        o.placeholder = _('Unmodified');
+        o.value('system', 'System');
+        o.value('mips', 'Mips');
+
+        o = s.taboption('tun', form.Value, 'tun_mtu', _('MTU'));
+        o.datatype = 'uinteger';
+        o.placeholder = _('Unmodified');
+
+        o = s.taboption('tun', form.ListValue, 'tun_gso', _('GSO'));
+        o.optional = true;
+        o.placeholder = _('Unmodified');
+        o.value('0', _('Disable'));
+        o.value('1', _('Enable'));
+
+        o = s.taboption('tun', form.Value, 'tun_gso_max_size', _('GSO Max Size'));
+        o.datatype = 'uinteger';
+        o.placeholder = _('Unmodified');
+
+        o = s.taboption('tun', form.Flag, 'tun_dns_hijack', _('Overwrite DNS Hijack'));
+        o.rmempty = false;
+
+        o = s.taboption('tun', form.DynamicList, 'tun_dns_hijacks', _('Edit DNS Hijacks'));
+        o.retain = true;
+        o.depends('tun_dns_hijack', '1');
+        o.value('tcp://any:53');
+        o.value('udp://any:53');
+
         s.tab('dns', _('DNS Config'));
 
         o = s.taboption('dns', form.ListValue, 'dns_enabled', _('Enable'));

@@ -53,6 +53,17 @@ if (uci_bool(uci.get('nikki', 'mixin', 'authentication'))) {
 	});
 }
 
+config['tun'] = {};
+config['tun']['enable'] = uci_bool(uci.get('nikki', 'mixin', 'tun_enabled'));
+config['tun']['device'] = uci.get('nikki', 'mixin', 'tun_device');
+config['tun']['stack'] = uci.get('nikki', 'mixin', 'tun_stack');
+config['tun']['mtu'] = uci_int(uci.get('nikki', 'mixin', 'tun_mtu'));
+config['tun']['gso'] = uci_bool(uci.get('nikki', 'mixin', 'tun_gso'));
+config['tun']['gso-max-size'] = uci_int(uci.get('nikki', 'mixin', 'tun_gso_max_size'));
+if (uci_bool(uci.get('nikki', 'mixin', 'tun_dns_hijack'))) {
+	config['tun']['dns-hijack'] = uci_array(uci.get('nikki', 'mixin', 'tun_dns_hijacks'));
+}
+
 config['dns'] = {};
 config['dns']['enable'] = uci_bool(uci.get('nikki', 'mixin', 'dns_enabled'));
 config['dns']['cache-algorithm'] = uci.get('nikki', 'mixin', 'dns_cache_algorithm');
