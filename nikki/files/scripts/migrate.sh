@@ -273,7 +273,6 @@ mixin_ui_name=$(uci -q get nikki.mixin.ui_name)
 if [ -z "$mixin_ui_name" ]; then
 	mixin_ui_url=$(uci -q get nikki.mixin.ui_url)
 	case "$mixin_ui_url" in
-		*Zephyruso/zashboard*) uci set nikki.mixin.ui_name='zashboard' ;;
 		*MetaCubeX/metacubexd*) uci set nikki.mixin.ui_name='metacubexd' ;;
 		*MetaCubeX/Yacd-meta*) uci set nikki.mixin.ui_name='yacd' ;;
 		*MetaCubeX/Razord-meta*) uci set nikki.mixin.ui_name='razord' ;;
@@ -290,6 +289,15 @@ esac
 
 # 6. process matching is removed in the taproom-slim core
 uci -q get nikki.mixin.match_process > /dev/null 2>&1 && uci -q delete nikki.mixin.match_process
+
+# 7. zashboard is no longer shipped: switch the old default to miboard
+mixin_ui_url=$(uci -q get nikki.mixin.ui_url)
+case "$mixin_ui_url" in
+	*Zephyruso/zashboard*)
+		uci set nikki.mixin.ui_url='https://github.com/blagodaren/miboard/releases/latest/download/dist.zip'
+		uci set nikki.mixin.ui_name='miboard'
+		;;
+esac
 
 # commit
 uci commit nikki

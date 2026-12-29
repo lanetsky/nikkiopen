@@ -47,13 +47,8 @@ eq "$(opt "config" "test_profile")" "0" "config.test_profile"
 
 echo "[dashboard]"
 eq "$(opt "mixin" "ui_path")" "ui" "mixin.ui_path"
-eq "$(opt "mixin" "ui_name")" "zashboard" "mixin.ui_name"
-ne "$(opt "mixin" "ui_url")" "mixin.ui_url"
-CHECKS=$((CHECKS + 1))
-case "$(opt "mixin" "ui_url")" in
-	*zashboard*) echo "  ok   mixin.ui_url points to zashboard" ;;
-	*) echo "  FAIL mixin.ui_url: expected zashboard, got '$(opt "mixin" "ui_url")'"; FAILS=$((FAILS + 1)) ;;
-esac
+eq "$(opt "mixin" "ui_name")" "miboard" "mixin.ui_name"
+eq "$(opt "mixin" "ui_url")" "https://github.com/blagodaren/miboard/releases/latest/download/dist.zip" "mixin.ui_url"
 
 echo "[tun]"
 eq "$(opt "mixin" "tun_enabled")" "1" "mixin.tun_enabled"
